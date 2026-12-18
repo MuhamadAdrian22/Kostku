@@ -1,0 +1,6 @@
+uploads/*
+!uploads/.htaccess
+.env
+*.log
+*.tmp
+.DS_Store
