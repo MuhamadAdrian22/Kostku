@@ -1,4 +1,5 @@
 Options -Indexes
-<FilesMatch "^(config\.php|database.*\.sql|README.*)$">
+DirectoryIndex index.php
+<FilesMatch "^(config|helpers|owner_actions|owner_views)\.php$|^(database.*\.sql|README.*)$">
   Require all denied
 </FilesMatch>

@@ -1,51 +1,49 @@
-KOSTKU v2 - PHP NATIVE + MYSQL
+KOSTKU v4 - PHP NATIVE + MYSQL
 ================================
+Versi ini merapikan UX untuk PEMILIK KOST. Tidak ada perubahan struktur database,
+jadi database lama tetap dipakai tanpa upgrade tambahan.
 
-FITUR
-- Beranda responsif dengan pencarian, filter jenis kost dan batas harga.
-- Registrasi/login pencari kost dan pemilik; admin berdasarkan kolom role.
-- Pemilik dapat menambahkan properti dengan judul promosi, deskripsi, harga, fasilitas, dan unggah beberapa foto.
-- Kategori foto dipilih untuk satu batch upload. Foto pertama dalam batch menjadi cover galeri.
-- Format foto JPG/JPEG, PNG, WebP; maksimal 5 MB per file; nama file dibuat acak dan MIME diperiksa.
-- Detail properti menampilkan foto cover dan galeri.
-- Pengajuan survei tanpa akun.
-- Admin memverifikasi properti, memperbarui status survei, mencatat transaksi dan moderasi ulasan.
-- Biaya layanan Rp100.000 per transaksi berhasil.
+NAMA FILE
+Nama file sudah dirapikan tanpa akhiran nama pribadi. Halaman utama: index.php
+(.htaccess sudah mengatur DirectoryIndex, jadi http://localhost/kostku/ tetap berfungsi).
+- config.php        koneksi database, sesi, pesan
+- helpers.php       label status, format tanggal/rupiah, validasi, unggah foto
+- owner_actions.php aksi pemilik (tambah/ubah/hapus kost, foto, kamar kosong)
+- owner_views.php   tampilan pemilik
+- assets/style.css, assets/app.js
 
 INSTALASI BARU
 1. Ekstrak folder kostku_web ke C:\xampp\htdocs\kostku
 2. Jalankan Apache dan MySQL dari XAMPP.
-3. Buka http://localhost/phpmyadmin
-4. Import database.sql (membuat db_kost dan tabel).
-5. Buka http://localhost/kostku/
-6. Daftar akun pemilik melalui menu Daftar.
-7. Untuk membuat admin, setelah daftar jalankan SQL berikut di database db_kost:
-   UPDATE users SET role='admin' WHERE email='email-akun-anda';
-   Logout lalu login kembali. Buka http://localhost/kostku/?page=admin
+3. phpMyAdmin > Import database.sql
+4. Buka http://localhost/kostku/ lalu daftar sebagai Pemilik kost.
+5. Membuat admin: UPDATE users SET role='admin' WHERE email='email-anda';
+   lalu logout dan login lagi. Buka ?page=admin
 
-PENGGUNA DATABASE LAMA (PENTING)
-- Jangan import ulang database.sql ke database yang sudah berisi data tanpa backup.
-- Backup db_kost melalui phpMyAdmin > Export terlebih dahulu.
-- Jalankan database_upgrade.sql SATU KALI pada database db_kost yang lama.
-- File upgrade menambah kolom rooms.headline dan tabel room_photos; tidak menghapus data akun/properti.
-- Jika kolom headline sudah pernah ditambahkan, hapus/bariskan perintah ALTER TABLE tersebut sebelum menjalankan ulang; CREATE TABLE IF NOT EXISTS aman dijalankan ulang.
+UPGRADE DARI v2/v3
+- Timpa semua file dengan isi folder ini (file lama index.php, config.php, style.css,
+  app.js boleh dihapus). Database tidak perlu diubah.
+- Folder uploads/rooms lama tetap dipakai.
 
-UPLOAD FOTO
-- Pastikan folder uploads/rooms dapat ditulisi oleh Apache.
-- Foto diunggah per batch dengan satu kategori dan satu keterangan yang berlaku untuk semua foto di batch tersebut.
-- Pilih kategori Tampak depan dan urutkan foto depan sebagai file pertama untuk cover. Upload batch lain untuk kategori kamar, kamar mandi, pantry, fasilitas, dan area lainnya.
-- Di XAMPP, jika batas upload PHP terlalu kecil, sesuaikan upload_max_filesize dan post_max_size di php.ini lalu restart Apache.
+YANG BARU UNTUK PEMILIK
+- Menu jelas: Kost saya | Jadwal survei | + Tambah kost.
+- Ringkasan angka dan daftar "Perlu perhatian" (kost ditolak, kost tanpa foto, survei mendatang).
+- Kamar kosong diubah cukup dengan tombol - dan + (langsung berlaku, tanpa verifikasi ulang).
+- Form dipecah per bagian: info, harga dan kamar, fasilitas (centang), deskripsi, foto.
+  Harga diketik dengan titik otomatis. Isian tidak hilang jika ada yang salah.
+- Edit kost di halaman sendiri. Hanya perubahan nama, judul, alamat, atau deskripsi yang
+  memicu pemeriksaan ulang admin. Harga, fasilitas, dan jumlah kamar langsung berlaku.
+- Foto: grid, pratinjau sebelum unggah, jadikan foto utama, ganti satu klik, ubah
+  keterangan, hapus. Maksimal 15 foto per kost.
+- Hapus kost dengan dialog konfirmasi. Kost yang punya riwayat sewa tidak bisa dihapus.
+- Pratinjau halaman kost yang belum tayang (hanya pemilik dan admin).
+- Jadwal survei untuk pemilik (tanpa nomor telepon calon penyewa) dan tombol
+  "Konfirmasi jadi menyewa" yang diteruskan ke admin.
+- Pesan sukses/gagal berwarna, status berbahasa Indonesia, zona waktu WIB.
 
 CATATAN
-- Paket ini adalah MVP lokal/prototipe. Sebelum online, aktifkan HTTPS, batasi akses database, tinjau izin folder upload, buat backup rutin, dan lakukan pengujian keamanan.
-- Data contoh diberi label (Contoh); hapus melalui database/admin sebelum penggunaan publik.
-- Email/OTP, pembayaran online, notifikasi WhatsApp, verifikasi identitas, dan penghapusan/edit foto individual belum termasuk.
-- Kategori foto dan keterangan dalam satu batch upload berlaku sama untuk semua foto yang dipilih. Untuk kebutuhan kategori/keterangan berbeda per foto, perlu tahap editor galeri lanjutan.
-
-
-UPDATE DASHBOARD PENYEWA
-- Untuk database lama, backup dahulu melalui phpMyAdmin.
-- Jalankan database_upgrade_tenant.sql satu kali pada database db_kost. Jangan jalankan ulang karena kolom dan constraint akan sudah ada.
-- Setelah itu, login menggunakan akun dengan role tenant. Menu Akun Saya menampilkan profil, ubah password, dan riwayat survei.
-- Pengajuan survei baru akan masuk ke riwayat jika penyewa login saat mengirimkannya. Pengajuan lama yang dibuat tanpa login tidak otomatis terhubung ke akun.
-- Penyewa hanya dapat mengubah tanggal atau membatalkan survei yang masih berstatus 'new'. Jika admin sudah memprosesnya, perubahan dilakukan melalui admin/pemilik.
+- Paket ini MVP lokal. Sebelum online: HTTPS, batasi akses database, cek izin folder
+  upload, backup rutin, dan uji keamanan.
+- Data contoh bertanda (Contoh); hapus sebelum penggunaan publik.
+- Pastikan folder uploads/rooms dapat ditulisi Apache. Jika unggah gagal, naikkan
+  upload_max_filesize dan post_max_size di php.ini lalu restart Apache.
