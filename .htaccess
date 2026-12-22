@@ -1,5 +1,5 @@
 Options -Indexes
-DirectoryIndex index.php
-<FilesMatch "^(config|helpers|owner_actions|owner_views)\.php$|^(database.*\.sql|README.*)$">
+DirectoryIndex index_muhamadadrian.php
+<FilesMatch "^(config|helpers|owner_actions|owner_views|fitur)_muhamadadrian\.php$|\.sql$|^README">
   Require all denied
 </FilesMatch>

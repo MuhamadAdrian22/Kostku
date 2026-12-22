@@ -46,3 +46,18 @@ WHERE NOT EXISTS(SELECT 1 FROM rooms WHERE name='Kost Melati (Contoh)');
 INSERT INTO rooms(name,headline,address,area,gender,price,available_rooms,facilities,description,status,is_sample)
 SELECT 'Kost Jeruk Manis (Contoh)','Pilihan kost simpel dekat aktivitas harian','Kebon Jeruk, Jakarta Barat','Kebon Jeruk','Campur',1100000,4,'Wi-Fi, Dapur, Parkir motor','Data contoh untuk uji coba.','active',1
 WHERE NOT EXISTS(SELECT 1 FROM rooms WHERE name='Kost Jeruk Manis (Contoh)');
+
+CREATE TABLE IF NOT EXISTS comments (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, room_id BIGINT UNSIGNED NOT NULL, user_id BIGINT UNSIGNED NOT NULL,
+ rating TINYINT UNSIGNED NULL, body VARCHAR(1000) NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE KEY uq_komen(room_id,user_id),
+ FOREIGN KEY(room_id) REFERENCES rooms(id) ON DELETE CASCADE, FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS password_resets (
+ user_id BIGINT UNSIGNED PRIMARY KEY, code_hash VARCHAR(255) NULL, expires_at DATETIME NULL,
+ attempts TINYINT UNSIGNED NOT NULL DEFAULT 0, requested_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+CREATE OR REPLACE VIEW v_rating AS
+ SELECT rt.room_id, rv.rating FROM reviews rv JOIN rentals rt ON rt.id=rv.rental_id WHERE rv.status='published'
+ UNION ALL SELECT room_id, rating FROM comments WHERE rating IS NOT NULL;

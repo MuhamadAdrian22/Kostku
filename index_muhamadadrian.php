@@ -4,6 +4,7 @@ require __DIR__ . '/config_muhamadadrian.php';
 require __DIR__ . '/helpers_muhamadadrian.php';
 require __DIR__ . '/owner_actions_muhamadadrian.php';
 require __DIR__ . '/owner_views_muhamadadrian.php';
+require __DIR__ . '/fitur_muhamadadrian.php';
 
 $page = $_GET['page'] ?? 'home';
 $me = user();
@@ -20,6 +21,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
 
     if (in_array($action, OWNER_ACTIONS, true)) handle_owner_post($pdo, $me, $action);
+
+    handle_fitur_post($pdo, $me, $action);
 
     if ($action === 'register') {
         $name = trim($_POST['name'] ?? ''); $email = strtolower(trim($_POST['email'] ?? ''));
@@ -39,6 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($u && password_verify($_POST['password'] ?? '', $u['password_hash'])) {
             session_regenerate_id(true); unset($u['password_hash']); $_SESSION['user'] = $u;
             flash('Selamat datang, ' . $u['name'] . '.');
+            if (!empty($_SESSION['back'])) { $b = (int)$_SESSION['back']; unset($_SESSION['back']); go('?page=room&id=' . $b . '#komentar'); }
             go($u['role'] === 'owner' ? '?page=owner' : ($u['role'] === 'admin' ? '?page=admin' : 'index_muhamadadrian.php'));
         }
         flash('Email atau password salah. Periksa lagi lalu coba masuk.', 'err'); go('?page=login');
@@ -122,25 +126,27 @@ if ($page === 'owner_edit') {
 }
 
 // ───────────────────────── Kerangka halaman ─────────────────────────
-function head(string $title): void { global $me; ?><!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102a2a"><title><?=e($title)?> · KostKu</title><link rel="stylesheet" href="assets/style_muhamadadrian.css"></head><body><header class="topbar"><a class="brand" href="index_muhamadadrian.php"><span class="brandmark">K</span>KostKu</a><nav><a href="index_muhamadadrian.php">Jelajahi</a><a href="?page=reviews">Ulasan</a><?php if ($me && $me['role'] === 'owner'): ?><a href="?page=owner">Dashboard</a><?php elseif ($me && $me['role'] === 'tenant'): ?><a href="?page=tenant">Akun saya</a><?php endif; ?><?php if ($me && $me['role'] === 'admin'): ?><a href="?page=admin">Admin</a><?php endif; ?><?php if ($me): ?><span class="hello">Hai, <?=e($me['name'])?></span><form method="post"><input type="hidden" name="csrf" value="<?=e(csrf())?>"><input type="hidden" name="action" value="logout"><button class="btn ghost">Keluar</button></form><?php else: ?><a class="btn small" href="?page=login">Masuk</a><?php endif; ?></nav></header><main class="wrap"><?php
+function head(string $title): void { global $me; ?><!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102a2a"><title><?=e($title)?> · KostKu</title><link rel="stylesheet" href="assets/style_muhamadadrian.css"></head><body><header class="topbar"><a class="brand" href="index_muhamadadrian.php"><span class="brandmark">K</span>KostKu</a><nav><a href="index_muhamadadrian.php">Jelajahi</a><a class="btn small review-nav" href="?page=reviews">Review &amp; Ulasan</a><a href="?page=help">Bantuan</a><?php if ($me && $me['role'] === 'owner'): ?><a href="?page=owner">Dashboard</a><?php elseif ($me && $me['role'] === 'tenant'): ?><a href="?page=tenant">Akun saya</a><?php endif; ?><?php if ($me && $me['role'] === 'admin'): ?><a href="?page=admin">Admin</a><?php endif; ?><?php if ($me): ?><span class="hello">Hai, <?=e($me['name'])?></span><form method="post"><input type="hidden" name="csrf" value="<?=e(csrf())?>"><input type="hidden" name="action" value="logout"><button class="btn ghost">Keluar</button></form><?php else: ?><a class="btn small" href="?page=login">Masuk</a><?php endif; ?></nav></header><main class="wrap"><?php
     if (!empty($_SESSION['flash'])) {
         $f = $_SESSION['flash']; unset($_SESSION['flash']);
         if (is_string($f)) $f = ['msg' => $f, 'type' => 'ok', 'items' => []];
         ?><div class="notice <?=($f['type'] ?? 'ok') === 'err' ? 'err' : ''?>" role="<?=($f['type'] ?? 'ok') === 'err' ? 'alert' : 'status'?>"><?=e($f['msg'])?><?php if (!empty($f['items'])): ?><ul><?php foreach ($f['items'] as $it): ?><li><?=e($it)?></li><?php endforeach; ?></ul><?php endif; ?></div><?php
     }
 }
-function foot(): void { ?></main><footer><b>KostKu</b><p>Temukan tempat tinggal yang terasa seperti rumah.</p><small>Platform penghubung pemilik kost dan calon penyewa · Kebon Jeruk, Jakarta Barat</small></footer><script src="assets/app_muhamadadrian.js"></script></body></html><?php }
+function foot(): void { ?></main><footer><b>KostKu</b><p>Temukan tempat tinggal yang terasa seperti rumah.</p><p><a href="?page=help">Pusat bantuan</a></p><small>Platform penghubung pemilik kost dan calon penyewa · Kebon Jeruk, Jakarta Barat</small></footer><script src="assets/app_muhamadadrian.js"></script></body></html><?php }
 
 $titles = ['login' => 'Masuk', 'register' => 'Daftar', 'tenant' => 'Akun saya', 'owner' => 'Kost saya', 'owner_add' => 'Tambah kost',
-    'owner_edit' => 'Edit kost', 'owner_survey' => 'Jadwal survei', 'room' => 'Detail kost', 'admin' => 'Admin', 'reviews' => 'Ulasan'];
+    'owner_edit' => 'Edit kost', 'owner_survey' => 'Jadwal survei', 'room' => 'Detail kost', 'admin' => 'Admin', 'reviews' => 'Ulasan', 'help' => 'Bantuan', 'forgot' => 'Lupa password', 'reset' => 'Password baru'];
 head($titles[$page] ?? 'Temukan kost');
 
 // ───────────────────────── Halaman ─────────────────────────
-if ($page === 'login' || $page === 'register') { ?>
+if (in_array($page, ['help', 'forgot', 'reset'], true)) { view_fitur($page);
+} elseif ($page === 'login' || $page === 'register') { ?>
 <section class="panel auth"><span class="eyebrow">SELAMAT DATANG DI KOSTKU</span><h1><?=$page === 'login' ? 'Masuk kembali' : 'Buat akun baru'?></h1><p class="muted">Temukan kost atau kelola properti dengan mudah.</p>
 <form method="post"><input type="hidden" name="csrf" value="<?=e(csrf())?>"><input type="hidden" name="action" value="<?=$page === 'login' ? 'login' : 'register'?>">
 <?php if ($page === 'register'): ?><label>Nama lengkap<input name="name" required maxlength="120"></label><label>Nomor WhatsApp<input name="phone" required minlength="8"></label><label>Daftar sebagai<select name="role"><option value="tenant">Pencari kost</option><option value="owner">Pemilik kost</option></select></label><?php endif; ?>
 <label>Email<input type="email" name="email" required></label><label>Password<input type="password" name="password" minlength="10" required></label><button class="btn full"><?=$page === 'login' ? 'Masuk ke akun' : 'Daftar sekarang'?></button></form>
+<?php if ($page === 'login'): ?><p><a href="?page=forgot">Lupa password?</a></p><?php endif; ?>
 <p><?=$page === 'login' ? 'Belum punya akun?' : 'Sudah punya akun?'?> <a href="?page=<?=$page === 'login' ? 'register' : 'login'?>"><?=$page === 'login' ? 'Daftar' : 'Masuk'?></a></p></section>
 
 <?php } elseif ($page === 'tenant') {
@@ -167,7 +173,9 @@ if ($page === 'login' || $page === 'register') { ?>
     if (!$r || ($r['status'] !== 'active' && !$canPreview)) { echo '<section class="panel"><h1>Properti tidak ditemukan</h1><p class="muted">Kost ini tidak tersedia atau belum tayang.</p><a class="btn" href="index_muhamadadrian.php">Kembali ke pencarian</a></section>'; }
     else {
         $p = $pdo->prepare('SELECT * FROM room_photos WHERE room_id=? ORDER BY id'); $p->execute([$id]); $photos = $p->fetchAll();
-        $q = $pdo->prepare("SELECT AVG(rv.rating) avg_rating,COUNT(rv.id) total FROM reviews rv JOIN rentals rt ON rt.id=rv.rental_id WHERE rt.room_id=? AND rv.status='published'"); $q->execute([$id]); $rating = $q->fetch();
+        $q = $pdo->prepare('SELECT AVG(rating) avg_rating,COUNT(*) total FROM v_rating WHERE room_id=?'); $q->execute([$id]); $rating = $q->fetch();
+        $reviewStmt = $pdo->prepare("SELECT rv.reviewer_name,rv.rating,rv.review_text,rv.created_at FROM reviews rv JOIN rentals rt ON rt.id=rv.rental_id WHERE rt.room_id=? AND rv.status='published' ORDER BY rv.created_at DESC LIMIT 3");
+        $reviewStmt->execute([$id]); $roomReviews = $reviewStmt->fetchAll();
         [$facs, $facOther] = split_facilities($r['facilities']); $allFacs = array_filter(array_merge($facs, $facOther !== '' ? array_map('trim', explode(',', $facOther)) : [])); ?>
 <?php if ($r['status'] !== 'active'): ?><div class="notice"><b>Pratinjau.</b> Kost ini belum tayang (<?=e(ROOM_STATUS[$r['status']][0] ?? $r['status'])?>). Hanya Anda yang bisa melihat halaman ini.<?php if ($me['role'] === 'owner'): ?> <a href="?page=owner_edit&id=<?=$id?>">Edit kost</a><?php endif; ?></div><?php endif; ?>
 <a class="backlink" href="index_muhamadadrian.php">← Kembali ke pencarian</a>
@@ -175,6 +183,9 @@ if ($page === 'login' || $page === 'register') { ?>
 <section class="panel"><?php if ($photos): ?><h2>Galeri properti</h2><div class="gallery"><?php foreach ($photos as $ph): ?><figure><img src="<?=photo_url($ph['photo_path'])?>" alt="<?=e(PHOTO_CATEGORIES[$ph['category']] ?? 'Foto properti')?>"><figcaption><?=e(PHOTO_CATEGORIES[$ph['category']] ?? 'Lainnya')?><?=!empty($ph['description']) ? ' · ' . e($ph['description']) : ''?></figcaption></figure><?php endforeach; ?></div><?php endif; ?>
 <h2>Tentang kost ini</h2><p><?=nl2br(e($r['description']))?></p><?php if ($allFacs): ?><h3>Fasilitas</h3><p class="tags"><?php foreach ($allFacs as $f): ?><span class="tag"><?=e($f)?></span> <?php endforeach; ?></p><?php endif; ?>
 <p><?=(int)$r['available_rooms'] > 0 ? (int)$r['available_rooms'] . ' kamar tersedia' : 'Kamar sedang penuh'?></p></section>
+<section class="panel" id="ulasan"><div class="sectionhead"><div><span class="eyebrow">PENGALAMAN PENGHUNI</span><h2>Review &amp; Ulasan</h2></div><a class="btn small" href="?page=reviews">Lihat semua ulasan</a></div>
+<?php if (!$roomReviews): ?><p class="muted">Belum ada ulasan untuk kost ini.</p><?php else: foreach ($roomReviews as $rv): ?><article class="review"><b><?=e($rv['reviewer_name'])?></b><p>⭐ <?= (int)$rv['rating'] ?>/5</p><p><?=nl2br(e($rv['review_text']))?></p></article><?php endforeach; endif; ?></section>
+<?php view_komentar($pdo, $me, $id); ?>
 <?php if ($r['status'] === 'active'): ?>
 <section class="panel"><h2>Jadwalkan survei</h2><p class="muted"><?=($me && $me['role'] === 'tenant') ? 'Pengajuan akan tersimpan di Dashboard Penyewa.' : 'Gratis dan tidak perlu membuat akun. Masuk sebagai penyewa agar pengajuan tersimpan di riwayat akun.'?></p>
 <form method="post" class="formgrid"><input type="hidden" name="csrf" value="<?=e(csrf())?>"><input type="hidden" name="action" value="survey"><input type="hidden" name="room_id" value="<?=$id?>"><label>Nama<input name="name" value="<?=e(($me && $me['role'] === 'tenant') ? $me['name'] : '')?>" required></label><label>Nomor WhatsApp<input name="phone" value="<?=e(($me && $me['role'] === 'tenant') ? $me['phone'] : '')?>" required minlength="8"></label><label>Tanggal survei<input type="date" name="survey_date" min="<?=date('Y-m-d')?>" required></label><button class="btn">Kirim permintaan survei</button></form></section>
@@ -189,7 +200,8 @@ if ($page === 'login' || $page === 'register') { ?>
     $roomOpts = ['pending' => 'Menunggu', 'active' => 'Aktifkan', 'rejected' => 'Tolak'];
     $surOpts = ['new' => 'Baru', 'contacted' => 'Dihubungi', 'visited' => 'Sudah survei', 'rented' => 'Berhasil menyewa', 'cancelled' => 'Batal'];
     $revOpts = ['pending' => 'Menunggu', 'published' => 'Terbitkan', 'hidden' => 'Sembunyikan']; ?>
-<section class="pageintro"><span class="eyebrow">PUSAT KONTROL</span><h1>Dashboard Admin</h1><p>Periksa properti, pantau permintaan survei, dan catat transaksi.</p></section>
+<section class="pageintro"><h1>Dashboard Admin</h1><p>Periksa properti, pantau permintaan survei, dan catat transaksi.</p></section>
+<?php view_admin_reset($pdo); ?>
 <section class="stats"><div><small>Properti</small><b><?=count($rooms)?></b></div><div><small>Permintaan survei</small><b><?=count($sur)?></b></div><div><small>Transaksi berhasil</small><b><?=count($rent)?></b></div></section>
 <section class="panel"><h2>Verifikasi properti</h2>
 <?php foreach ($rooms as $v): $pp = $pdo->prepare('SELECT photo_path FROM room_photos WHERE room_id=? ORDER BY id LIMIT 1'); $pp->execute([$v['id']]); $cover = $pp->fetchColumn(); ?>
@@ -203,14 +215,15 @@ if ($page === 'login' || $page === 'register') { ?>
 <section class="panel"><h2>Moderasi ulasan</h2>
 <?php foreach ($rev as $v): ?><div class="manageitem"><span>⭐ <?=$v['rating']?> · <?=e($v['reviewer_name'])?> — <?=e($v['review_text'])?> (<?=e(REVIEW_STATUS[$v['status']] ?? $v['status'])?>)</span><form method="post"><input type="hidden" name="csrf" value="<?=e(csrf())?>"><input type="hidden" name="action" value="review_status"><input type="hidden" name="review_id" value="<?=$v['id']?>"><select name="status" aria-label="Status ulasan"><?=options_html($revOpts, $v['status'])?></select><button class="btn small">Simpan</button></form></div><?php endforeach; ?></section>
 
-<?php } elseif ($page === 'reviews') {
+<?php } elseif ($page === 'reviews') { $komen = daftar_komentar($pdo);
     $rows = $pdo->query("SELECT rv.*,r.name room_name FROM reviews rv JOIN rentals rt ON rt.id=rv.rental_id JOIN rooms r ON r.id=rt.room_id WHERE rv.status='published' ORDER BY rv.created_at DESC")->fetchAll(); ?>
 <section class="pageintro"><span class="eyebrow">CERITA PENGHUNI</span><h1>Ulasan penyewa</h1></section>
 <section class="panel"><?php if (!$rows): ?><p class="muted">Belum ada ulasan yang terbit.</p><?php endif; ?><?php foreach ($rows as $v): ?><div class="review"><b><?=e($v['room_name'])?></b><p>⭐ <?=$v['rating']?>/5 · <?=e($v['reviewer_name'])?></p><?=e($v['review_text'])?></div><?php endforeach; ?></section>
+<section class="panel"><h2>Komentar pengguna</h2><?php tampil_komentar($komen, $me, true); ?></section>
 
 <?php } else {
     $q = trim($_GET['q'] ?? ''); $max = max(100000, (int)($_GET['max'] ?? 10000000)); $gender = $_GET['gender'] ?? '';
-    $sql = "SELECT r.*,(SELECT ROUND(AVG(rv.rating),1) FROM reviews rv JOIN rentals rt ON rt.id=rv.rental_id WHERE rt.room_id=r.id AND rv.status='published') rating,(SELECT COUNT(*) FROM reviews rv JOIN rentals rt ON rt.id=rv.rental_id WHERE rt.room_id=r.id AND rv.status='published') review_count,(SELECT photo_path FROM room_photos rp WHERE rp.room_id=r.id ORDER BY rp.id LIMIT 1) cover FROM rooms r WHERE r.status='active' AND r.price<=?";
+    $sql = "SELECT r.*,(SELECT ROUND(AVG(rating),1) FROM v_rating v WHERE v.room_id=r.id) rating,(SELECT photo_path FROM room_photos rp WHERE rp.room_id=r.id ORDER BY rp.id LIMIT 1) cover FROM rooms r WHERE r.status='active' AND r.price<=?";
     $args = [$max];
     if ($q !== '') { $sql .= ' AND (r.name LIKE ? OR r.headline LIKE ? OR r.address LIKE ?)'; array_push($args, '%' . $q . '%', '%' . $q . '%', '%' . $q . '%'); }
     if (in_array($gender, ['Putra', 'Putri', 'Campur'], true)) { $sql .= ' AND r.gender=?'; $args[] = $gender; }
